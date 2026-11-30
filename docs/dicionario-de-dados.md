@@ -1,32 +1,27 @@
-# Dicionário de dados
+# Dicionário de dados — UCI Online Retail
 
-## Granularidade
+Uma linha da tabela Vendas corresponde a um item registrado em uma fatura. O pipeline exclui faturas iniciadas por C, quantidades não positivas e preços não positivos. Esses registros são separados para inspeção.
 
-Uma linha representa um pedido simplificado contendo um único produto. A base é sintética, contém 60 linhas e cobre datas de 2025. Não deve ser apresentada como dado real de uma organização.
-
-| Campo | Tipo esperado | Descrição | Regra |
+| Campo | Tipo | Definição | Observações |
 |---|---|---|---|
-| SaleID | Texto | Identificador único do pedido | Não nulo e sem duplicidade |
-| OrderDate | Data | Data do pedido | Ano de referência: 2025 |
-| CustomerID | Texto | Identificador fictício do cliente | Não nulo |
-| Region | Texto | Região geográfica | Categoria |
-| State | Texto | UF associada à região | Sigla de estado |
-| Channel | Texto | Canal de venda | Loja física, E-commerce ou Marketplace |
-| Product | Texto | Produto vendido | Categoria de produto |
-| Category | Texto | Categoria comercial | Tecnologia, Acessórios ou Móveis |
-| Quantity | Inteiro | Unidades no pedido | Maior que zero |
-| UnitPrice | Decimal/moeda | Preço unitário antes do desconto | Maior que zero |
-| UnitCost | Decimal/moeda | Custo unitário | Maior ou igual a zero |
-| DiscountPct | Percentual | Desconto aplicado | Entre 0% e 20% |
+| InvoiceNo | Texto | Identificador da fatura | Pode conter prefixos. |
+| StockCode | Texto | Código do item | Preservado como texto. |
+| Description | Texto | Descrição do item | Pode estar ausente na fonte. |
+| Quantity | Inteiro | Quantidade da linha | Venda válida tem quantidade positiva. |
+| InvoiceDate | Data/hora | Data e hora da fatura | Valor original da fonte. |
+| OrderDate | Data | Data sem horário para calendário | Derivada de InvoiceDate. |
+| UnitPriceGBP | Decimal | Preço unitário em GBP | Moeda original da base. |
+| CustomerID | Inteiro anulável | Identificador de cliente | Nulo não vira cliente fictício. |
+| Country | Texto | País da fatura | País da base original. |
+| LineRevenueGBP | Decimal | Quantity × UnitPriceGBP | Receita bruta da linha; não é lucro. |
 
-## Regras de negócio
+## Regras
+- Receita bruta: soma de LineRevenueGBP.
+- Pedidos: contagem distinta de InvoiceNo.
+- Clientes identificados: contagem distinta de CustomerID não nulo.
+- Ticket médio: receita bruta / pedidos.
+- A fonte não contém custo; não é possível calcular margem ou lucro.
+- Cancelamentos e quantidades negativas são exportados separadamente.
 
-- Receita bruta = Quantity × UnitPrice.
-- Desconto concedido = Quantity × UnitPrice × DiscountPct.
-- Receita líquida = receita bruta − desconto concedido.
-- Custo total = Quantity × UnitCost.
-- Lucro = receita líquida − custo total.
-- Margem = lucro ÷ receita líquida.
-- Ticket médio = receita líquida ÷ número de pedidos.
-
-Os valores financeiros são expressos em reais (R$) para fins didáticos. A base não possui devoluções, impostos, frete ou cancelamentos.
+## Fonte
+Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0.
