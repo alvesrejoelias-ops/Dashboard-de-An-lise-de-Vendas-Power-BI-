@@ -6,7 +6,6 @@ table Vendas
 		dataType: string
 		summarizeBy: none
 		sourceColumn: InvoiceNo
-		formatString: General Date
 
 	column StockCode
 		lineageTag: 00000000-0000-4000-8000-000000000002
