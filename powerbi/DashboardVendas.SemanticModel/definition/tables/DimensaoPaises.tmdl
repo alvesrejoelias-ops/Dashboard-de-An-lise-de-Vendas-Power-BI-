@@ -1,0 +1,63 @@
+table DimensaoPaises
+	lineageTag: 00000000-0000-4000-8000-000000000200
+
+	column Country
+		lineageTag: 00000000-0000-4000-8000-000000000017
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Country
+
+	column CountryISO3
+		lineageTag: 00000000-0000-4000-8000-000000000018
+		dataType: string
+		summarizeBy: none
+		sourceColumn: CountryISO3
+
+	column Region
+		lineageTag: 00000000-0000-4000-8000-000000000019
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Region
+
+	column Subregion
+		lineageTag: 00000000-0000-4000-8000-000000000020
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Subregion
+
+	column Population
+		lineageTag: 00000000-0000-4000-8000-000000000021
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Population
+
+	column Capital
+		lineageTag: 00000000-0000-4000-8000-000000000022
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Capital
+
+	column CountryDataMatched
+		lineageTag: 00000000-0000-4000-8000-000000000023
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: CountryDataMatched
+
+	partition DimensaoPaises = m
+		mode: import
+		source =
+			let
+			    CaminhoArquivo = pPastaProjeto & "\data\processed\dimensao_paises.csv",
+			    Fonte = Csv.Document(File.Contents(CaminhoArquivo), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+			    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+			    Tipos = Table.TransformColumnTypes(
+			        Cabecalhos,
+			        {
+			            {"Country", type text}, {"CountryISO3", type text}, {"Region", type text},
+			            {"Subregion", type text}, {"Population", Int64.Type}, {"Capital", type text},
+			            {"CountryDataMatched", type logical}
+			        },
+			        "en-GB"
+			    )
+			in
+			    Tipos

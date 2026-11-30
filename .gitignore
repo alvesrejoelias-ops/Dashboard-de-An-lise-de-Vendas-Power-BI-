@@ -7,3 +7,8 @@ data/processed/*
 reports/*.json
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Power BI local cache and binary exports
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+*.pbix

@@ -1,0 +1,75 @@
+table Calendario
+	lineageTag: 00000000-0000-4000-8000-000000000300
+
+	column Date
+		lineageTag: 00000000-0000-4000-8000-000000000024
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: Date
+		formatString: Short Date
+
+	column Ano
+		lineageTag: 00000000-0000-4000-8000-000000000025
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Ano
+
+	column MesNumero
+		lineageTag: 00000000-0000-4000-8000-000000000026
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: MesNumero
+		isHidden
+
+	column Mes
+		lineageTag: 00000000-0000-4000-8000-000000000027
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Mes
+		sortByColumn: MesNumero
+
+	column AnoMes
+		lineageTag: 00000000-0000-4000-8000-000000000028
+		dataType: string
+		summarizeBy: none
+		sourceColumn: AnoMes
+
+	column MesAno
+		lineageTag: 00000000-0000-4000-8000-000000000029
+		dataType: string
+		summarizeBy: none
+		sourceColumn: MesAno
+		sortByColumn: AnoMesOrdem
+
+	column AnoMesOrdem
+		lineageTag: 00000000-0000-4000-8000-000000000030
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: AnoMesOrdem
+		isHidden
+
+	column Trimestre
+		lineageTag: 00000000-0000-4000-8000-000000000031
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+	partition Calendario = m
+		mode: import
+		source =
+			let
+			    DatasOrigem = List.Transform(Vendas[OrderDate], each Date.From(_)),
+			    DataInicial = Date.StartOfYear(List.Min(DatasOrigem)),
+			    DataFinal = Date.EndOfYear(List.Max(DatasOrigem)),
+			    ListaDatas = List.Dates(DataInicial, Duration.Days(DataFinal - DataInicial) + 1, #duration(1, 0, 0, 0)),
+			    TabelaDatas = Table.FromList(ListaDatas, Splitter.SplitByNothing(), {"Date"}),
+			    TipoData = Table.TransformColumnTypes(TabelaDatas, {{"Date", type date}}),
+			    ColunaAno = Table.AddColumn(TipoData, "Ano", each Date.Year([Date]), Int64.Type),
+			    ColunaMesNumero = Table.AddColumn(ColunaAno, "MesNumero", each Date.Month([Date]), Int64.Type),
+			    ColunaMes = Table.AddColumn(ColunaMesNumero, "Mes", each Date.ToText([Date], "MMM", "en-GB"), type text),
+			    ColunaAnoMes = Table.AddColumn(ColunaMes, "AnoMes", each Date.ToText([Date], "yyyy-MM", "en-GB"), type text),
+			    ColunaMesAno = Table.AddColumn(ColunaAnoMes, "MesAno", each Date.ToText([Date], "MMM/yy", "en-GB"), type text),
+			    ColunaAnoMesOrdem = Table.AddColumn(ColunaMesAno, "AnoMesOrdem", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+			    ColunaTrimestre = Table.AddColumn(ColunaAnoMesOrdem, "Trimestre", each "T" & Text.From(Date.QuarterOfYear([Date])), type text)
+			in
+			    ColunaTrimestre

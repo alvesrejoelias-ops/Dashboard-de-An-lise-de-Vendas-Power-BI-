@@ -1,0 +1,3 @@
+/// Caminho absoluto da pasta raiz deste repositório. Ajuste no Power BI Desktop antes de atualizar.
+expression pPastaProjeto = "C:\CAMINHO\DO\REPOSITORIO" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 00000000-0000-4000-8000-000000000900

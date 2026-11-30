@@ -1,0 +1,139 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "table_paises",
+  "position": {
+    "x": 540,
+    "y": 160,
+    "width": 716,
+    "height": 490,
+    "z": 119,
+    "tabOrder": 19
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimensaoPaises"
+                    }
+                  },
+                  "Property": "Country"
+                }
+              },
+              "queryRef": "DimensaoPaises.Country",
+              "nativeQueryRef": "Country",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimensaoPaises"
+                    }
+                  },
+                  "Property": "CountryISO3"
+                }
+              },
+              "queryRef": "DimensaoPaises.CountryISO3",
+              "nativeQueryRef": "CountryISO3",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimensaoPaises"
+                    }
+                  },
+                  "Property": "Region"
+                }
+              },
+              "queryRef": "DimensaoPaises.Region",
+              "nativeQueryRef": "Region",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimensaoPaises"
+                    }
+                  },
+                  "Property": "CountryDataMatched"
+                }
+              },
+              "queryRef": "DimensaoPaises.CountryDataMatched",
+              "nativeQueryRef": "CountryDataMatched",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Receita Bruta GBP"
+                }
+              },
+              "queryRef": "Medidas.Receita Bruta GBP",
+              "nativeQueryRef": "Receita Bruta GBP",
+              "active": true
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Medidas"
+                  }
+                },
+                "Property": "Receita Bruta GBP"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Países e qualidade do enriquecimento'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

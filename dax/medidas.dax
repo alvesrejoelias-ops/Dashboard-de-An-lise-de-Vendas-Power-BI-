@@ -1,17 +1,5 @@
--- Crie esta tabela calculada no Power BI.
--- Depois, marque Calendario como tabela de datas.
--- Relacionamento: Calendario[Date] (1) -> Vendas[OrderDate] (*).
-
-Calendario =
-ADDCOLUMNS (
-    CALENDAR ( MIN ( Vendas[OrderDate] ), MAX ( Vendas[OrderDate] ) ),
-    "Ano", YEAR ( [Date] ),
-    "MesNumero", MONTH ( [Date] ),
-    "Mes", FORMAT ( [Date], "mmm" ),
-    "AnoMes", FORMAT ( [Date], "yyyy-MM" ),
-    "Trimestre", "T" & QUARTER ( [Date] )
-)
-
+-- Medidas utilizadas no PBIP DashboardVendas.
+-- Indicadores financeiros em GBP representam receita bruta, nunca lucro.
 Receita Bruta GBP =
 SUM ( Vendas[LineRevenueGBP] )
 
@@ -19,16 +7,13 @@ Pedidos =
 DISTINCTCOUNT ( Vendas[InvoiceNo] )
 
 Clientes Identificados =
-CALCULATE (
-    DISTINCTCOUNT ( Vendas[CustomerID] ),
-    NOT ISBLANK ( Vendas[CustomerID] )
-)
+CALCULATE ( DISTINCTCOUNT ( Vendas[CustomerID] ), NOT ISBLANK ( Vendas[CustomerID] ) )
 
 Unidades Vendidas =
 SUM ( Vendas[Quantity] )
 
-Linhas de Venda =
-COUNTROWS ( Vendas )
+Produtos Únicos =
+DISTINCTCOUNT ( Vendas[StockCode] )
 
 Ticket Médio por Pedido GBP =
 DIVIDE ( [Receita Bruta GBP], [Pedidos] )
@@ -37,13 +22,25 @@ Preço Médio por Unidade GBP =
 DIVIDE ( [Receita Bruta GBP], [Unidades Vendidas] )
 
 Receita Ano Anterior GBP =
-CALCULATE (
-    [Receita Bruta GBP],
-    SAMEPERIODLASTYEAR ( Calendario[Date] )
-)
+CALCULATE ( [Receita Bruta GBP], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
 
 Variação de Receita YoY =
-DIVIDE (
-    [Receita Bruta GBP] - [Receita Ano Anterior GBP],
-    [Receita Ano Anterior GBP]
-)
+DIVIDE ( [Receita Bruta GBP] - [Receita Ano Anterior GBP], [Receita Ano Anterior GBP] )
+
+Pedidos Ano Anterior =
+CALCULATE ( [Pedidos], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+
+Receita Acumulada no Ano GBP =
+TOTALYTD ( [Receita Bruta GBP], Calendario[Date] )
+
+Linhas sem Correspondência Geográfica =
+CALCULATE ( COUNTROWS ( Vendas ), Vendas[CountryDataMatched] = FALSE () )
+
+Receita Não Mapeada GBP =
+CALCULATE ( [Receita Bruta GBP], Vendas[CountryDataMatched] = FALSE () )
+
+Países com Dados Geográficos =
+CALCULATE ( DISTINCTCOUNT ( DimensaoPaises[Country] ), DimensaoPaises[CountryDataMatched] = TRUE () )
+
+Dias com Venda =
+DISTINCTCOUNT ( Vendas[OrderDate] )
