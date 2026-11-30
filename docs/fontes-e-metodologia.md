@@ -2,7 +2,7 @@
 
 ## 1. Dados transacionais — UCI Online Retail
 
-O conjunto Online Retail foi publicado no UCI Machine Learning Repository e contém transações de varejo online entre dezembro de 2010 e dezembro de 2011. Referência: Chen, D. (2015), DOI https://doi.org/10.24432/C5BW33. A página da fonte informa licença CC BY 4.0.
+O conjunto Online Retail foi publicado no UCI Machine Learning Repository e contém transações de varejo online de 01/12/2010 a 09/12/2011. Dezembro de 2011 está incompleto e não deve ser comparado como mês fechado com dezembro de 2010. Referência: Chen, D. (2015), DOI https://doi.org/10.24432/C5BW33. A página da fonte informa licença CC BY 4.0.
 
 O pipeline mantém linhas com identificadores de cliente ou país ausentes, pois elas ainda podem representar vendas válidas. Faturas cujo número começa com C, quantidades não positivas e preços não positivos são separadas do conjunto principal para inspeção. Linhas com campos essenciais inválidos, como fatura, código do produto, data, quantidade inteira ou preço numérico finito, são excluídas e contabilizadas no relatório de qualidade.
 
