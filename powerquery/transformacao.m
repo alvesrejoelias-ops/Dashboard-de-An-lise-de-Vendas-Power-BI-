@@ -1,5 +1,5 @@
 let
-    CaminhoArquivo = "data/processed/vendas.csv",
+    CaminhoArquivo = "data/processed/vendas_enriquecidas.csv",
     Fonte = Csv.Document(
         File.Contents(CaminhoArquivo),
         [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
@@ -12,7 +12,10 @@ let
             {"Description", type text}, {"Quantity", Int64.Type},
             {"InvoiceDate", type datetime}, {"OrderDate", type date},
             {"UnitPriceGBP", Currency.Type}, {"CustomerID", Int64.Type},
-            {"Country", type text}, {"LineRevenueGBP", Currency.Type}
+            {"Country", type text}, {"LineRevenueGBP", Currency.Type},
+            {"CountryISO3", type text}, {"Region", type text},
+            {"Subregion", type text}, {"Population", Int64.Type},
+            {"Capital", type text}, {"CountryDataMatched", type logical}
         },
         "en-GB"
     )
