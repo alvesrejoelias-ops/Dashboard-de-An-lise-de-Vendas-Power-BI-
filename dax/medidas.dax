@@ -1,23 +1,49 @@
--- Marque Calendario como tabela de datas e crie o relacionamento:
--- Calendario[Date] (1) -> Vendas[OrderDate] (*).
+-- Crie esta tabela calculada no Power BI.
+-- Depois, marque Calendario como tabela de datas.
+-- Relacionamento: Calendario[Date] (1) -> Vendas[OrderDate] (*).
+
 Calendario =
 ADDCOLUMNS (
     CALENDAR ( MIN ( Vendas[OrderDate] ), MAX ( Vendas[OrderDate] ) ),
     "Ano", YEAR ( [Date] ),
     "MesNumero", MONTH ( [Date] ),
     "Mes", FORMAT ( [Date], "mmm" ),
-    "AnoMes", FORMAT ( [Date], "YYYY-MM" ),
-    "Trimestre", "T" & FORMAT ( [Date], "Q" )
+    "AnoMes", FORMAT ( [Date], "yyyy-MM" ),
+    "Trimestre", "T" & QUARTER ( [Date] )
 )
-Receita Bruta GBP = SUM ( Vendas[LineRevenueGBP] )
-Pedidos = DISTINCTCOUNT ( Vendas[InvoiceNo] )
+
+Receita Bruta GBP =
+SUM ( Vendas[LineRevenueGBP] )
+
+Pedidos =
+DISTINCTCOUNT ( Vendas[InvoiceNo] )
+
 Clientes Identificados =
-CALCULATE ( DISTINCTCOUNT ( Vendas[CustomerID] ), NOT ISBLANK ( Vendas[CustomerID] ) )
-Unidades Vendidas = SUM ( Vendas[Quantity] )
-Linhas de Venda = COUNTROWS ( Vendas )
-Ticket Médio por Pedido GBP = DIVIDE ( [Receita Bruta GBP], [Pedidos] )
-Preço Médio por Unidade GBP = DIVIDE ( [Receita Bruta GBP], [Unidades Vendidas] )
+CALCULATE (
+    DISTINCTCOUNT ( Vendas[CustomerID] ),
+    NOT ISBLANK ( Vendas[CustomerID] )
+)
+
+Unidades Vendidas =
+SUM ( Vendas[Quantity] )
+
+Linhas de Venda =
+COUNTROWS ( Vendas )
+
+Ticket Médio por Pedido GBP =
+DIVIDE ( [Receita Bruta GBP], [Pedidos] )
+
+Preço Médio por Unidade GBP =
+DIVIDE ( [Receita Bruta GBP], [Unidades Vendidas] )
+
 Receita Ano Anterior GBP =
-CALCULATE ( [Receita Bruta GBP], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+CALCULATE (
+    [Receita Bruta GBP],
+    SAMEPERIODLASTYEAR ( Calendario[Date] )
+)
+
 Variação de Receita YoY =
-DIVIDE ( [Receita Bruta GBP] - [Receita Ano Anterior GBP], [Receita Ano Anterior GBP] )
+DIVIDE (
+    [Receita Bruta GBP] - [Receita Ano Anterior GBP],
+    [Receita Ano Anterior GBP]
+)
