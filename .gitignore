@@ -1,12 +1,9 @@
-# Power BI / temporários
-*.pbix.autosave
-*.tmp
-~$*
-.DS_Store
-Thumbs.db
-
-# Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
-venv/
+data/raw/*
+data/processed/*
+reports/*.json
+!data/raw/.gitkeep
+!data/processed/.gitkeep
