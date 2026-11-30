@@ -13,7 +13,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 API_URL = "https://countries.dev/countries"
-FIELDS = "name,alpha3Code,region,subregion,population,capital"
+FIELDS = "name,alpha3Code,region,subregion,population,capital,altSpellings"
 SALES_PATH = ROOT / "data/processed/vendas.csv"
 OUTPUT_PATH = ROOT / "data/processed/vendas_enriquecidas.csv"
 DIMENSION_PATH = ROOT / "data/processed/dimensao_paises.csv"
@@ -25,7 +25,6 @@ ALIASES = {
     "usa": "united states of america",
     "united states": "united states of america",
     "rsa": "south africa",
-    "czech republic": "czechia",
     "cote d'ivoire": "ivory coast",
 }
 
@@ -106,7 +105,12 @@ def build_country_dimension(
             and isinstance(alpha3_code, str)
             and len(alpha3_code.strip()) == 3
         ):
-            lookup[normalize_name(common_name)] = country
+            lookup.setdefault(normalize_name(common_name), country)
+            alternate_names = country.get("altSpellings") or []
+            if isinstance(alternate_names, list):
+                for alternate_name in alternate_names:
+                    if isinstance(alternate_name, str) and alternate_name.strip():
+                        lookup.setdefault(normalize_name(alternate_name), country)
 
     unique_sales_countries = {
         str(value).strip()
@@ -118,7 +122,7 @@ def build_country_dimension(
     for country_name in sorted(unique_sales_countries, key=str.casefold):
         normalized = normalize_name(country_name)
         match_name = ALIASES.get(normalized, normalized)
-        country = lookup.get(match_name, {})
+        country = lookup.get(match_name) or lookup.get(normalized) or {}
 
         capital = country.get("capital")
         if isinstance(capital, list):
