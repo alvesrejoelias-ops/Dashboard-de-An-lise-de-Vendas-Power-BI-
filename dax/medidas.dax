@@ -1,4 +1,5 @@
--- Tabela calculada: crie em Modelagem > Nova tabela.
+-- Marque Calendario como tabela de datas e crie o relacionamento:
+-- Calendario[Date] (1) -> Vendas[OrderDate] (*).
 Calendario =
 ADDCOLUMNS (
     CALENDAR ( MIN ( Vendas[OrderDate] ), MAX ( Vendas[OrderDate] ) ),
@@ -8,45 +9,15 @@ ADDCOLUMNS (
     "AnoMes", FORMAT ( [Date], "YYYY-MM" ),
     "Trimestre", "T" & FORMAT ( [Date], "Q" )
 )
-
--- Relacionamento: Calendario[Date] (1) -> Vendas[OrderDate] (*).
--- Marque Calendario como tabela de datas usando Calendario[Date].
-
-Receita Bruta =
-SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitPrice] )
-
-Desconto Concedido =
-SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitPrice] * Vendas[DiscountPct] )
-
-Receita Liquida =
-[Receita Bruta] - [Desconto Concedido]
-
-Custo Total =
-SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitCost] )
-
-Lucro =
-[Receita Liquida] - [Custo Total]
-
-Margem de Lucro =
-DIVIDE ( [Lucro], [Receita Liquida] )
-
-Pedidos =
-COUNTROWS ( Vendas )
-
-Unidades Vendidas =
-SUM ( Vendas[Quantity] )
-
-Ticket Medio =
-DIVIDE ( [Receita Liquida], [Pedidos] )
-
-Preco Medio por Unidade =
-DIVIDE ( [Receita Liquida], [Unidades Vendidas] )
-
-Desconto Medio =
-AVERAGE ( Vendas[DiscountPct] )
-
-Receita Liquida Ano Anterior =
-CALCULATE ( [Receita Liquida], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
-
-Variacao Receita YoY =
-DIVIDE ( [Receita Liquida] - [Receita Liquida Ano Anterior], [Receita Liquida Ano Anterior] )
+Receita Bruta GBP = SUM ( Vendas[LineRevenueGBP] )
+Pedidos = DISTINCTCOUNT ( Vendas[InvoiceNo] )
+Clientes Identificados =
+CALCULATE ( DISTINCTCOUNT ( Vendas[CustomerID] ), NOT ISBLANK ( Vendas[CustomerID] ) )
+Unidades Vendidas = SUM ( Vendas[Quantity] )
+Linhas de Venda = COUNTROWS ( Vendas )
+Ticket Médio por Pedido GBP = DIVIDE ( [Receita Bruta GBP], [Pedidos] )
+Preço Médio por Unidade GBP = DIVIDE ( [Receita Bruta GBP], [Unidades Vendidas] )
+Receita Ano Anterior GBP =
+CALCULATE ( [Receita Bruta GBP], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+Variação de Receita YoY =
+DIVIDE ( [Receita Bruta GBP] - [Receita Ano Anterior GBP], [Receita Ano Anterior GBP] )
