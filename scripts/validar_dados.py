@@ -86,8 +86,8 @@ def validate_sales_file(path: Path = SALES_PATH) -> int:
 
         if price is not None and price <= 0:
             errors.append(f"Linha {line}: UnitPriceGBP deve ser maior que zero.")
-        if revenue is not None and revenue <= 0:
-            errors.append(f"Linha {line}: LineRevenueGBP deve ser maior que zero.")
+        if revenue is not None and revenue < 0:
+            errors.append(f"Linha {line}: LineRevenueGBP não pode ser negativa.")
         if quantity is not None and price is not None and revenue is not None:
             expected_revenue = Decimal(quantity) * price
             if abs(expected_revenue - revenue) > Decimal("0.01"):
