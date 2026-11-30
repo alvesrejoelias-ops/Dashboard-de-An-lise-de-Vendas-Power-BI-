@@ -71,6 +71,16 @@ def test_validate_sales_file_rejects_inconsistent_revenue(tmp_path):
         validate_sales_file(path)
 
 
+def test_validate_sales_file_rejects_one_cent_revenue_difference(tmp_path):
+    path = tmp_path / "vendas.csv"
+    row = valid_sale()
+    row["LineRevenueGBP"] = "15.29"
+    write_csv(path, SALES_COLUMNS, [row])
+
+    with pytest.raises(ValueError, match="não corresponde"):
+        validate_sales_file(path)
+
+
 def test_validate_sales_file_accepts_missing_customer_and_country(tmp_path):
     path = tmp_path / "vendas.csv"
     row = valid_sale()
