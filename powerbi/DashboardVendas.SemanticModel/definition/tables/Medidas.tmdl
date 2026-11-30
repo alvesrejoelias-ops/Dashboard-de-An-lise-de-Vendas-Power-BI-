@@ -1,0 +1,122 @@
+table Medidas
+	lineageTag: 00000000-0000-4000-8000-000000000400
+
+	column Ordem
+		lineageTag: 00000000-0000-4000-8000-000000000032
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordem
+
+	measure 'Receita Bruta GBP' = ```
+		SUM ( Vendas[LineRevenueGBP] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001000
+		formatString: £#,##0.00
+		displayFolder: Financeiro
+
+	measure 'Pedidos' = ```
+		DISTINCTCOUNT ( Vendas[InvoiceNo] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001001
+		formatString: #,##0
+		displayFolder: Comercial
+
+	measure 'Clientes Identificados' = ```
+		CALCULATE ( DISTINCTCOUNT ( Vendas[CustomerID] ), NOT ISBLANK ( Vendas[CustomerID] ) )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001002
+		formatString: #,##0
+		displayFolder: Comercial
+
+	measure 'Unidades Vendidas' = ```
+		SUM ( Vendas[Quantity] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001003
+		formatString: #,##0
+		displayFolder: Comercial
+
+	measure 'Produtos Únicos' = ```
+		DISTINCTCOUNT ( Vendas[StockCode] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001004
+		formatString: #,##0
+		displayFolder: Produtos
+
+	measure 'Ticket Médio por Pedido GBP' = ```
+		DIVIDE ( [Receita Bruta GBP], [Pedidos] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001005
+		formatString: £#,##0.00
+		displayFolder: Financeiro
+
+	measure 'Preço Médio por Unidade GBP' = ```
+		DIVIDE ( [Receita Bruta GBP], [Unidades Vendidas] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001006
+		formatString: £#,##0.00
+		displayFolder: Financeiro
+
+	measure 'Receita Ano Anterior GBP' = ```
+		CALCULATE ( [Receita Bruta GBP], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001007
+		formatString: £#,##0.00
+		displayFolder: Temporal
+
+	measure 'Variação de Receita YoY' = ```
+		DIVIDE ( [Receita Bruta GBP] - [Receita Ano Anterior GBP], [Receita Ano Anterior GBP] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001008
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Temporal
+
+	measure 'Pedidos Ano Anterior' = ```
+		CALCULATE ( [Pedidos], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001009
+		formatString: #,##0
+		displayFolder: Temporal
+
+	measure 'Receita Acumulada no Ano GBP' = ```
+		TOTALYTD ( [Receita Bruta GBP], Calendario[Date] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001010
+		formatString: £#,##0.00
+		displayFolder: Temporal
+
+	measure 'Linhas sem Correspondência Geográfica' = ```
+		CALCULATE ( COUNTROWS ( Vendas ), Vendas[CountryDataMatched] = FALSE () )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001011
+		formatString: #,##0
+		displayFolder: Geografia
+
+	measure 'Receita Não Mapeada GBP' = ```
+		CALCULATE ( [Receita Bruta GBP], Vendas[CountryDataMatched] = FALSE () )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001012
+		formatString: £#,##0.00
+		displayFolder: Geografia
+
+	measure 'Países com Dados Geográficos' = ```
+		CALCULATE ( DISTINCTCOUNT ( DimensaoPaises[Country] ), DimensaoPaises[CountryDataMatched] = TRUE () )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001013
+		formatString: #,##0
+		displayFolder: Geografia
+
+	measure 'Dias com Venda' = ```
+		DISTINCTCOUNT ( Vendas[OrderDate] )
+		```
+		lineageTag: 00000000-0000-4000-8000-000000001014
+		formatString: #,##0
+		displayFolder: Temporal
+
+	partition Medidas = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Ordem = Int64.Type], {})
+				in
+				    Fonte

@@ -1,0 +1,7 @@
+relationship 00000000-0000-4000-8000-000000000501
+	fromColumn: Vendas.Country
+	toColumn: DimensaoPaises.Country
+
+relationship 00000000-0000-4000-8000-000000000502
+	fromColumn: Vendas.OrderDate
+	toColumn: Calendario.Date
