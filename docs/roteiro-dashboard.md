@@ -1,17 +1,27 @@
 # Roteiro do dashboard no Power BI Desktop
 
+## Preparação do modelo
+Antes de abrir o Power BI, execute no terminal:
+\`\`\`powershell
+python scripts/prepare_data.py
+python scripts/enrich_countries.py
+python scripts/validar_dados.py --enriched
+\`\`\`
+
 ## Modelo de dados
-- Importe data/processed/vendas_enriquecidas.csv como **Vendas**.
-- Importe data/processed/dimensao_paises.csv como **DimensaoPaises**.
+- Crie um parâmetro de texto chamado pPastaProjeto com o caminho absoluto da pasta raiz deste repositório.
+- Importe data/processed/vendas_enriquecidas.csv usando powerquery/transformacao.m como consulta **Vendas**.
+- Importe data/processed/dimensao_paises.csv usando powerquery/dimensao_paises.m como consulta **DimensaoPaises**.
 - Relacione DimensaoPaises[Country] (1) → Vendas[Country] (*).
 - Converta OrderDate em Date e InvoiceDate em Date/Time.
 - Quantity deve ser inteiro; UnitPriceGBP e LineRevenueGBP devem ser decimais.
-- Crie Calendario usando dax/medidas.dax.
+- Crie Calendario usando as expressões em dax/medidas.dax.
 - Relacione Calendario[Date] (1) → Vendas[OrderDate] (*).
 - Marque Calendario como tabela de datas e classifique Mes por MesNumero.
 
 ## Página 1 — Visão executiva
 KPIs: Receita Bruta GBP, Pedidos, Clientes Identificados, Unidades Vendidas e Ticket Médio por Pedido GBP.
+
 Visuais: receita por mês, receita por país e top 10 produtos.
 
 ## Página 2 — Produtos e mercados
