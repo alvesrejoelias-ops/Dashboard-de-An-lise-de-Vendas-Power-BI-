@@ -8,30 +8,36 @@ O pipeline mantém linhas com identificadores de cliente ou país ausentes, pois
 
 Receita da linha = quantidade × preço unitário em GBP, arredondada para duas casas decimais. O conjunto não possui custo, portanto não permite calcular lucro ou margem. Linhas repetidas não são removidas automaticamente: cada registro da fonte é preservado, evitando deduplicação arbitrária de transações.
 
-## 2. Contexto geográfico — REST Countries API v3.1
+## 2. Contexto geográfico — countries.dev
 
-Endpoint consultado: https://restcountries.com/v3.1/all?fields=name,cca3,region,subregion,population,capital
+Endpoint consultado: https://countries.dev/countries?fields=name,alpha3Code,region,subregion,population,capital
 
-Campos utilizados:
-- nome comum do país para correspondência com Country;
-- cca3 como código ISO 3166-1 alpha-3;
-- region e subregion para segmentação geográfica;
-- population e capital como atributos de contexto.
+A API retorna uma lista de países em JSON. O script utiliza os seguintes campos:
+- name: nome comum utilizado para correspondência com Country;
+- alpha3Code: código ISO 3166-1 alpha-3;
+- region e subregion: atributos geográficos;
+- population e capital: atributos complementares de contexto.
 
-A integração usa o endpoint público v3.1 e não configura chave de acesso. O script usa timeout, tentativas limitadas, validação do formato JSON e ignora entradas malformadas sem interromper a construção da dimensão.
+A documentação oficial informa que countries.dev não exige chave de API nem cadastro e que os dados abertos de países são baseados no GeoNames, sob licença CC BY 4.0. Referências:
+- https://countries.dev/docs
+- https://countries.dev/docs/authentication
+- https://countries.dev/docs/api/countries
+- https://countries.dev/docs/response-format
+
+A API possui proteção contra abuso; portanto, a ausência de chave não deve ser interpretada como garantia contratual de disponibilidade irrestrita.
 
 ### Correspondência e qualidade
 
-A correspondência é feita por nome normalizado (minúsculas, remoção de acentos e espaços repetidos), com aliases explícitos para EIRE, USA, RSA e Czech Republic. Países não encontrados não são descartados: permanecem na dimensão com CountryDataMatched = false e atributos ausentes. Linhas sem país continuam na tabela transacional, mas não são atribuídas artificialmente a uma região.
+A correspondência é feita por nome normalizado (minúsculas, remoção de acentos e espaços repetidos), com aliases explícitos para EIRE, USA, United States, RSA, Czech Republic e Côte d'Ivoire. Países não encontrados não são descartados: permanecem na dimensão com CountryDataMatched = false e atributos ausentes. Linhas sem país continuam na tabela transacional, mas não são atribuídas artificialmente a uma região.
 
 A contagem de correspondências, países não encontrados e linhas sem país é registrada em reports/country_enrichment_report.json. O validador verifica que o enriquecimento não alterou a quantidade de linhas, que cada país possui uma única linha na dimensão e que a correspondência é consistente entre fatos e dimensão.
 
 ### Limitação temporal
 
-A população retornada pela API representa o valor mais recente disponível no momento da consulta. Ela não é uma estimativa para 2010–2011 e não deve ser usada como denominador histórico ou para inferir participação de mercado daquele período. Região, sub-região e capital são usadas somente como contexto geográfico atual.
+A resposta da API não fornece um ano de referência histórico para Population. Esse campo não deve ser interpretado como população em 2010–2011 nem utilizado como denominador histórico para inferir participação de mercado. Região, sub-região e capital são utilizadas somente como contexto geográfico.
 
 ## 3. Reprodutibilidade e validação
 
-Execute scripts/prepare_data.py, depois scripts/enrich_countries.py e, por último, scripts/validar_dados.py --enriched. Os testes unitários são executados com python -m pytest -q. O GitHub Actions executa os testes e uma validação de pipeline que baixa a fonte UCI, consulta a API e verifica os arquivos CSV resultantes.
+Execute scripts/prepare_data.py, depois scripts/enrich_countries.py e, por último, scripts/validar_dados.py --enriched. Os testes unitários são executados com python -m pytest -q. O GitHub Actions executa os testes e uma validação de pipeline que baixa a fonte UCI, consulta countries.dev e verifica os arquivos CSV resultantes.
 
 Os CSVs gerados ficam em data/processed/ e são ignorados pelo Git para evitar versionar arquivos derivados e grandes.
