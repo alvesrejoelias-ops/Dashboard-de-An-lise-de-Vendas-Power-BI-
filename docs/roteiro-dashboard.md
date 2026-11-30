@@ -1,11 +1,13 @@
 # Roteiro do dashboard no Power BI Desktop
 
-## Modelo
-- Importe data/processed/vendas.csv como Vendas.
+## Modelo de dados
+- Importe data/processed/vendas_enriquecidas.csv como **Vendas**.
+- Importe data/processed/dimensao_paises.csv como **DimensaoPaises**.
+- Relacione DimensaoPaises[Country] (1) → Vendas[Country] (*).
 - Converta OrderDate em Date e InvoiceDate em Date/Time.
 - Quantity deve ser inteiro; UnitPriceGBP e LineRevenueGBP devem ser decimais.
 - Crie Calendario usando dax/medidas.dax.
-- Relacione Calendario[Date] (1) com Vendas[OrderDate] (*).
+- Relacione Calendario[Date] (1) → Vendas[OrderDate] (*).
 - Marque Calendario como tabela de datas e classifique Mes por MesNumero.
 
 ## Página 1 — Visão executiva
@@ -15,13 +17,21 @@ Visuais: receita por mês, receita por país e top 10 produtos.
 ## Página 2 — Produtos e mercados
 Receita e unidades por StockCode/Description; receita por Country; filtros por ano, país e produto.
 
-## Página 3 — Comportamento temporal
+## Página 3 — Distribuição geográfica
+- Receita por Region e Subregion.
+- Mapa ou mapa preenchido por Country, com receita como tamanho/intensidade.
+- Tabela de países com receita, pedidos e CountryISO3.
+- Exiba CountryDataMatched para identificar países não associados à API.
+- Não use Population como população histórica nem como denominador para calcular penetração de mercado.
+
+## Página 4 — Comportamento temporal
 Receita mensal, comparação ano contra ano quando existirem períodos comparáveis e ticket médio por mês.
 
 ## Página de qualidade / devoluções
 Importe cancelamentos_devolucoes.csv em uma tabela separada, sem misturá-la aos KPIs de venda bruta. Não interprete esse arquivo como valor líquido financeiro de devoluções.
 
-## Comunicação
+## Comunicação e limitações
 - Identifique moeda GBP e período coberto pela fonte.
 - Não mostre lucro ou margem: a base não possui custo.
+- A REST Countries API fornece atributos atuais de países, não atributos históricos para o período de transações.
 - Documente filtros e definições de KPI em tooltip ou rodapé.
