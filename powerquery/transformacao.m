@@ -1,6 +1,6 @@
 let
     Fonte = Csv.Document(
-        File.Contents("C:\\CAMINHO\\DO\\PROJETO\\data\\vendas.csv"),
+        File.Contents("C:\CAMINHO\DO\PROJETO\data\vendas.csv"),
         [Delimiter=",", Columns=12, Encoding=65001, QuoteStyle=QuoteStyle.Csv]
     ),
     Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
