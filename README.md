@@ -1,66 +1,66 @@
-# Dashboard de Análise de Vendas — Power BI
+# Dashboard de análise de vendas — Power BI
 
-Projeto de portfólio para demonstrar preparação, modelagem, análise e comunicação de indicadores comerciais com Power BI e DAX.
+Projeto de análise comercial com dados públicos reais do conjunto **Online Retail**, publicado pelo UCI Machine Learning Repository. O pipeline transforma a planilha original em uma tabela pronta para o Power BI e separa cancelamentos/linhas negativas da análise de vendas.
 
-## Situação do projeto
+## Perguntas de negócio
+- Como receita bruta e pedidos evoluem ao longo do tempo?
+- Quais países e produtos concentram a maior receita?
+- Como variam ticket médio e clientes identificados?
+- Qual o volume de registros associado a cancelamentos e quantidades negativas?
 
-Este repositório contém a base CSV, documentação, medidas DAX, roteiro de construção, tema visual e um validador em Python. O arquivo binário do relatório (.pbix) ainda precisa ser montado no Power BI Desktop seguindo o roteiro abaixo; não vou apresentar um PBIX inexistente como concluído.
+## Fonte e licença
+Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base contém transações de varejo online de dezembro de 2010 a dezembro de 2011. Consulte docs/dicionario-de-dados.md.
 
-## Dados
+## Pipeline
+1. Baixe a planilha UCI (o script baixa automaticamente se não existir).
+2. Valide campos e tipos.
+3. Separe vendas de cancelamentos/devoluções.
+4. Calcule receita bruta por linha.
+5. Exporte CSVs e relatório de qualidade.
+6. Importe o CSV no Power BI e construa as páginas conforme a especificação.
 
-- Arquivo: `data/vendas.csv`
-- 60 registros de vendas, com datas de 2025.
-- **Atenção:** a base é sintética e foi criada exclusivamente para fins didáticos. Não representa uma empresa, clientes ou transações reais.
-- A base permite analisar receita líquida, custo, lucro, margem, volume, categorias, regiões e canais.
+## Tecnologias
+Python 3.10+, pandas, openpyxl, Power BI Desktop, DAX, Power Query, pytest e GitHub Actions.
 
 ## Estrutura
+- scripts/prepare_data.py — download e preparação.
+- data/processed/vendas.csv — tabela para o Power BI (gerada localmente).
+- data/processed/cancelamentos_devolucoes.csv — linhas separadas da venda válida.
+- dax/medidas.dax — medidas e calendário.
+- powerquery/transformacao.m — tipagem de importação.
+- docs/dicionario-de-dados.md — regras e unidades.
+- docs/roteiro-dashboard.md — páginas e visuais.
+- reports/quality_report.json — relatório gerado.
 
-| Caminho | Conteúdo |
-|---|---|
-| `data/vendas.csv` | Base de vendas para importar no Power BI |
-| `dax/medidas.dax` | Medidas DAX e tabela calendário |
-| `powerquery/transformacao.m` | Exemplo de transformação e tipagem |
-| `powerbi/tema.json` | Tema visual importável no Power BI |
-| `docs/dicionario-de-dados.md` | Definição dos campos e regras de negócio |
-| `docs/roteiro-dashboard.md` | Modelo de dados, páginas e visuais recomendados |
-| `scripts/validar_dados.py` | Verificações automáticas da base |
+## Preparação no Windows PowerShell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/prepare_data.py
 
-## Como executar
+Para usar um XLSX que já foi baixado:
+python scripts/prepare_data.py --input "data/raw/Online Retail.xlsx"
 
-1. Baixe ou clone este repositório.
-2. Abra o Power BI Desktop e selecione **Obter dados > Texto/CSV**.
-3. Importe `data/vendas.csv` e carregue a tabela com o nome `Vendas`.
-4. Confira os tipos de dados conforme `docs/dicionario-de-dados.md`.
-5. Crie a tabela calendário e as medidas usando `dax/medidas.dax`.
-6. Configure o relacionamento indicado no roteiro.
-7. Importe `powerbi/tema.json` em **Exibir > Temas > Procurar temas**.
-8. Construa as páginas seguindo `docs/roteiro-dashboard.md`.
+## Montar o relatório
+1. Abra Power BI Desktop.
+2. Importe data/processed/vendas.csv.
+3. Aplique os tipos descritos no dicionário de dados.
+4. Crie a tabela Calendario com dax/medidas.dax.
+5. Configure o relacionamento de datas.
+6. Construa as páginas conforme docs/roteiro-dashboard.md.
+7. Salve o PBIX como powerbi/dashboard_vendas.pbix.
 
-## Validação local
+O PBIX não é gerado pelo Python e só deve ser adicionado após ser montado e revisado manualmente.
 
-Requer Python 3.10 ou superior. O validador usa apenas a biblioteca padrão:
+## Testes
+python -m pytest -q
 
-```bash
-python scripts/validar_dados.py
-```
+Os testes usam pequenos DataFrames em memória; não precisam baixar a base real.
 
-## Indicadores principais
+## Regras e limitações
+- A análise é de receita bruta em GBP, não lucro.
+- O conjunto não contém custo; não calcule margem.
+- Clientes sem CustomerID continuam nos KPIs de venda, mas não entram na contagem de clientes identificados.
+- Cancelamentos e quantidades negativas são separados e não são subtraídos automaticamente para produzir receita líquida.
 
-- Receita líquida: quantidade × preço unitário × (1 − desconto).
-- Custo total: quantidade × custo unitário.
-- Lucro: receita líquida − custo total.
-- Margem: lucro ÷ receita líquida.
-- Ticket médio: receita líquida ÷ número de pedidos.
-
-Neste conjunto didático, cada linha representa um pedido simplificado com um único produto. Por isso, a contagem de linhas é usada como quantidade de pedidos.
-
-## Próximas etapas
-
-- Montar o relatório visual no Power BI Desktop e adicionar capturas de tela.
-- Revisar a experiência de navegação, filtros e acessibilidade.
-- Validar os resultados das medidas no próprio Power BI.
-- Publicar o arquivo `.pbix` apenas quando estiver construído e revisado.
-
-## Licença e uso
-
-Material educacional. A base é sintética; pode ser reutilizada e adaptada para estudo, desde que sua natureza fictícia seja preservada.
+**Status:** preparação de dados, medidas DAX e roteiro implementados. O PBIX ainda depende da construção no Power BI Desktop.
