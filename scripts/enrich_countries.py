@@ -197,7 +197,7 @@ def enrich_sales(
         validate="many_to_one",
     )
     enriched["CountryDataMatched"] = (
-        enriched["CountryDataMatched"].fillna(False).astype(bool)
+        enriched["CountryDataMatched"].astype("boolean").fillna(False).astype(bool)
     )
 
     unmatched_countries = (
