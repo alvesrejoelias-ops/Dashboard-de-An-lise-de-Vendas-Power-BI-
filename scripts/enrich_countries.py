@@ -28,6 +28,12 @@ ALIASES = {
     "cote d'ivoire": "ivory coast",
 }
 
+# UCI identifica o Reino Unido pelo nome; o fallback ISO evita depender
+# da grafia (nome comum/oficial) fornecida pela API.
+ISO3_ALIASES = {
+    "united kingdom": "GBR",
+}
+
 
 def normalize_name(value: object) -> str:
     """Normaliza nomes para comparação, sem alterar o valor exibido."""
@@ -94,6 +100,7 @@ def build_country_dimension(
 ) -> pd.DataFrame:
     """Gera uma dimensão com uma linha por país não vazio presente nas vendas."""
     lookup: dict[str, dict] = {}
+    lookup_by_iso3: dict[str, dict] = {}
     for country in countries:
         if not isinstance(country, dict):
             continue
@@ -106,6 +113,7 @@ def build_country_dimension(
             and len(alpha3_code.strip()) == 3
         ):
             lookup.setdefault(normalize_name(common_name), country)
+            lookup_by_iso3.setdefault(alpha3_code.strip().upper(), country)
             alternate_names = country.get("altSpellings") or []
             if isinstance(alternate_names, list):
                 for alternate_name in alternate_names:
@@ -123,6 +131,10 @@ def build_country_dimension(
         normalized = normalize_name(country_name)
         match_name = ALIASES.get(normalized, normalized)
         country = lookup.get(match_name) or lookup.get(normalized) or {}
+        if not country:
+            country_iso3 = ISO3_ALIASES.get(normalized)
+            if country_iso3:
+                country = lookup_by_iso3.get(country_iso3, {})
 
         capital = country.get("capital")
         if isinstance(capital, list):
@@ -226,7 +238,11 @@ def run(input_path: Path = SALES_PATH) -> dict:
             "Execute primeiro scripts/prepare_data.py."
         )
 
-    sales = pd.read_csv(input_path, encoding="utf-8-sig")
+    sales = pd.read_csv(
+        input_path,
+        encoding="utf-8-sig",
+        dtype={"InvoiceNo": "string", "StockCode": "string"},
+    )
     countries = fetch_countries()
     enriched, dimension, report = enrich_sales(sales, countries)
 
