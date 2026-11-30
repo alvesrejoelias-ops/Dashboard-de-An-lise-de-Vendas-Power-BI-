@@ -26,6 +26,9 @@ COUNTRY_COLUMNS = [
     "Country", "CountryISO3", "Region", "Subregion", "Population",
     "Capital", "CountryDataMatched",
 ]
+CRITICAL_COUNTRY_CODES = {
+    "United Kingdom": "GBR",
+}
 
 
 def _read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
@@ -203,6 +206,26 @@ def validate_enriched_files(
                 errors.append(
                     f"Vendas enriquecidas linha {line}: CountryISO3 inválido."
                 )
+
+    # O mercado principal da base UCI é o Reino Unido. Não permita que o
+    # pipeline passe com uma falha silenciosa justamente nesse relacionamento.
+    for critical_country, expected_iso3 in CRITICAL_COUNTRY_CODES.items():
+        critical_row = dimension_by_country.get(critical_country)
+        if critical_row is None:
+            errors.append(
+                f"País essencial ausente da dimensão: {critical_country}."
+            )
+            continue
+        critical_match = (
+            critical_row.get("CountryDataMatched", "").strip().lower()
+        )
+        critical_iso3 = critical_row.get("CountryISO3", "").strip().upper()
+        if critical_match != "true" or critical_iso3 != expected_iso3:
+            errors.append(
+                f"{critical_country} precisa estar associado a {expected_iso3}; "
+                f"recebido CountryDataMatched={critical_match!r}, "
+                f"CountryISO3={critical_iso3!r}."
+            )
 
     sales_countries = {
         (row.get("Country") or "").strip()
