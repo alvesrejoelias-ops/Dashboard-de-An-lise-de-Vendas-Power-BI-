@@ -30,6 +30,7 @@ def api_countries():
         {
             "name": "United States of America",
             "alpha3Code": "USA",
+            "altSpellings": ["US", "USA", "United States"],
             "region": "Americas",
             "subregion": "Northern America",
             "population": 330000000,
@@ -54,6 +55,7 @@ def api_countries():
         {
             "name": "Czechia",
             "alpha3Code": "CZE",
+            "altSpellings": ["CZ", "CZE", "Czech Republic"],
             "region": "Europe",
             "subregion": "Eastern Europe",
             "population": 10000000,
