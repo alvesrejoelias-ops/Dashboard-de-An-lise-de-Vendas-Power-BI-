@@ -1,66 +1,78 @@
 # Dashboard de análise de vendas — Power BI
 
-Projeto de análise comercial com dados públicos reais do conjunto **Online Retail**, publicado pelo UCI Machine Learning Repository. O pipeline transforma a planilha original em uma tabela pronta para o Power BI e separa cancelamentos/linhas negativas da análise de vendas.
+Projeto de análise comercial com dados públicos reais do conjunto **Online Retail**, publicado pelo UCI Machine Learning Repository. O pipeline prepara a base de transações e a enriquece com contexto geográfico de países obtido pela **REST Countries API v3.1**.
 
 ## Perguntas de negócio
 - Como receita bruta e pedidos evoluem ao longo do tempo?
 - Quais países e produtos concentram a maior receita?
 - Como variam ticket médio e clientes identificados?
-- Qual o volume de registros associado a cancelamentos e quantidades negativas?
+- Como a receita se distribui por região e sub-região?
+- Quais países da base não puderam ser associados à dimensão geográfica?
 
-## Fonte e licença
-Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base contém transações de varejo online de dezembro de 2010 a dezembro de 2011. Consulte docs/dicionario-de-dados.md.
+## Fontes e licenças
+- **Vendas:** Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base contém transações de dezembro de 2010 a dezembro de 2011.
+- **Geografia:** REST Countries API v3.1, serviço público de consulta de informações de países. Endpoint: https://restcountries.com/v3.1/all?fields=name,cca3,region,subregion,population,capital. Consulte https://restcountries.com/ e `docs/fontes-e-metodologia.md`.
 
 ## Pipeline
 1. Baixe a planilha UCI (o script baixa automaticamente se não existir).
-2. Valide campos e tipos.
-3. Separe vendas de cancelamentos/devoluções.
-4. Calcule receita bruta por linha.
-5. Exporte CSVs e relatório de qualidade.
-6. Importe o CSV no Power BI e construa as páginas conforme a especificação.
+2. Valide campos e tipos; separe cancelamentos e linhas que não representam venda válida.
+3. Calcule a receita bruta por linha e exporte os CSVs.
+4. Consulte a REST Countries API para obter códigos ISO-3, região, sub-região, população e capital.
+5. Gere a tabela de vendas enriquecida, a dimensão de países e um relatório de correspondência.
+6. Importe as tabelas no Power BI e construa as páginas conforme a especificação.
 
 ## Tecnologias
-Python 3.10+, pandas, openpyxl, Power BI Desktop, DAX, Power Query, pytest e GitHub Actions.
+Python 3.10+, pandas, requests, openpyxl, Power BI Desktop, DAX, Power Query, pytest e GitHub Actions.
 
 ## Estrutura
-- scripts/prepare_data.py — download e preparação.
-- data/processed/vendas.csv — tabela para o Power BI (gerada localmente).
-- data/processed/cancelamentos_devolucoes.csv — linhas separadas da venda válida.
-- dax/medidas.dax — medidas e calendário.
-- powerquery/transformacao.m — tipagem de importação.
-- docs/dicionario-de-dados.md — regras e unidades.
-- docs/roteiro-dashboard.md — páginas e visuais.
-- reports/quality_report.json — relatório gerado.
+- `scripts/prepare_data.py` — download e preparação da base UCI.
+- `scripts/enrich_countries.py` — integração com REST Countries API.
+- `data/processed/vendas.csv` — vendas preparadas.
+- `data/processed/vendas_enriquecidas.csv` — vendas com atributos geográficos.
+- `data/processed/dimensao_paises.csv` — dimensão de países para relacionamento no Power BI.
+- `dax/medidas.dax` — medidas e calendário.
+- `powerquery/transformacao.m` — tipagem da tabela de vendas.
+- `docs/dicionario-de-dados.md` — campos e regras.
+- `docs/fontes-e-metodologia.md` — fontes, limitações e tratamento.
+- `docs/roteiro-dashboard.md` — páginas, modelo e visuais.
 
 ## Preparação no Windows PowerShell
+```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python scripts/prepare_data.py
+python scripts/enrich_countries.py
+python -m pytest -q
+```
 
-Para usar um XLSX que já foi baixado:
+Para usar um XLSX já baixado:
+```powershell
 python scripts/prepare_data.py --input "data/raw/Online Retail.xlsx"
+```
 
-## Montar o relatório
-1. Abra Power BI Desktop.
-2. Importe data/processed/vendas.csv.
-3. Aplique os tipos descritos no dicionário de dados.
-4. Crie a tabela Calendario com dax/medidas.dax.
-5. Configure o relacionamento de datas.
-6. Construa as páginas conforme docs/roteiro-dashboard.md.
-7. Salve o PBIX como powerbi/dashboard_vendas.pbix.
+Para enriquecer um CSV de vendas específico:
+```powershell
+python scripts/enrich_countries.py --input "data/processed/vendas.csv"
+```
+
+## Modelo no Power BI
+1. Importe `vendas_enriquecidas.csv` como tabela **Vendas**.
+2. Importe `dimensao_paises.csv` como tabela **DimensaoPaises**.
+3. Relacione `DimensaoPaises[Country]` (1) com `Vendas[Country]` (*).
+4. Converta `OrderDate` em Date e `InvoiceDate` em Date/Time.
+5. Crie a tabela Calendario usando `dax/medidas.dax` e relacione-a a `Vendas[OrderDate]`.
+6. Crie visuais por região, sub-região e país, além dos indicadores comerciais descritos em `docs/roteiro-dashboard.md`.
+
+A população retornada pela API é o dado mais recente disponível, não uma estimativa histórica de 2010–2011. Use-a apenas como contexto atual do país, nunca como população no momento da venda. Países sem correspondência permanecem na dimensão com `CountryDataMatched = false`; não são descartados.
 
 O PBIX não é gerado pelo Python e só deve ser adicionado após ser montado e revisado manualmente.
-
-## Testes
-python -m pytest -q
-
-Os testes usam pequenos DataFrames em memória; não precisam baixar a base real.
 
 ## Regras e limitações
 - A análise é de receita bruta em GBP, não lucro.
 - O conjunto não contém custo; não calcule margem.
 - Clientes sem CustomerID continuam nos KPIs de venda, mas não entram na contagem de clientes identificados.
 - Cancelamentos e quantidades negativas são separados e não são subtraídos automaticamente para produzir receita líquida.
+- A API de países fornece atributos geográficos de contexto; não fornece dados de vendas, população histórica ou indicadores econômicos para o período transacional.
 
-**Status:** preparação de dados, medidas DAX e roteiro implementados. O PBIX ainda depende da construção no Power BI Desktop.
+**Status:** preparação de vendas, enriquecimento geográfico, testes automatizados e roteiro de dashboard implementados. O PBIX ainda depende da construção no Power BI Desktop.
