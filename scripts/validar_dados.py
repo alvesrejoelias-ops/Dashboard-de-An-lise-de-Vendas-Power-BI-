@@ -93,7 +93,8 @@ def validate_sales_file(path: Path = SALES_PATH) -> int:
             errors.append(f"Linha {line}: LineRevenueGBP não pode ser negativa.")
         if quantity is not None and price is not None and revenue is not None:
             expected_revenue = Decimal(quantity) * price
-            if abs(expected_revenue - revenue) > Decimal("0.01"):
+            rounded_expected_revenue = expected_revenue.quantize(Decimal("0.01"))
+            if revenue != rounded_expected_revenue:
                 errors.append(
                     f"Linha {line}: LineRevenueGBP não corresponde a "
                     "Quantity × UnitPriceGBP."
