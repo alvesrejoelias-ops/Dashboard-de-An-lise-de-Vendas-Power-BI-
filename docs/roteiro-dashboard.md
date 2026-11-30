@@ -43,5 +43,5 @@ Importe cancelamentos_devolucoes.csv em uma tabela separada, sem misturá-la aos
 ## Comunicação e limitações
 - Identifique moeda GBP e período coberto pela fonte.
 - Não mostre lucro ou margem: a base não possui custo.
-- A REST Countries API fornece atributos atuais de países, não atributos históricos para o período de transações.
+- countries.dev fornece atributos geográficos sem ano de referência histórica; não os interprete como valores do período das transações.
 - Documente filtros e definições de KPI em tooltip ou rodapé.
