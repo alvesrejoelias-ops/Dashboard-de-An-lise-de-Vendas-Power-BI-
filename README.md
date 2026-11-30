@@ -1,6 +1,6 @@
 # Dashboard de análise de vendas — Power BI
 
-Projeto de análise comercial com dados públicos reais do conjunto **Online Retail**, publicado pelo UCI Machine Learning Repository. O pipeline prepara a base de transações e a enriquece com contexto geográfico de países obtido pela **REST Countries API v3.1**.
+Projeto de análise comercial com dados públicos reais do conjunto **Online Retail**, publicado pelo UCI Machine Learning Repository. O pipeline prepara a base de transações e a enriquece com contexto geográfico obtido pela API pública **countries.dev**.
 
 ## Perguntas de negócio
 - Como receita bruta e pedidos evoluem ao longo do tempo?
@@ -11,13 +11,13 @@ Projeto de análise comercial com dados públicos reais do conjunto **Online Ret
 
 ## Fontes e licenças
 - **Vendas:** Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base contém transações de dezembro de 2010 a dezembro de 2011.
-- **Geografia:** REST Countries API v3.1, serviço público de consulta de informações de países. Endpoint: https://restcountries.com/v3.1/all?fields=name,cca3,region,subregion,population,capital. Consulte https://restcountries.com/ e docs/fontes-e-metodologia.md.
+- **Geografia:** countries.dev, API pública de países. Endpoint: https://countries.dev/countries?fields=name,alpha3Code,region,subregion,population,capital. A documentação declara uso de dados abertos do GeoNames sob CC BY 4.0. Consulte https://countries.dev/docs e docs/fontes-e-metodologia.md.
 
 ## Pipeline
 1. Baixe a planilha UCI (o script baixa automaticamente se não existir).
 2. Valide os campos e tipos; separe cancelamentos e linhas que não representam venda válida.
 3. Calcule a receita bruta por linha e exporte os CSVs.
-4. Consulte a REST Countries API para obter códigos ISO-3, região, sub-região, população e capital.
+4. Consulte countries.dev para obter códigos ISO-3, região, sub-região, população e capital.
 5. Gere a tabela de vendas enriquecida, a dimensão de países e os relatórios de qualidade.
 6. Valide os arquivos produzidos e importe as tabelas no Power BI.
 
@@ -26,7 +26,7 @@ Python 3.10+, pandas, requests, openpyxl, Power BI Desktop, DAX, Power Query, py
 
 ## Estrutura
 - scripts/prepare_data.py — download e preparação da base UCI.
-- scripts/enrich_countries.py — integração com REST Countries API.
+- scripts/enrich_countries.py — integração com countries.dev.
 - scripts/validar_dados.py — validação dos contratos dos CSVs de vendas e geografia.
 - data/processed/vendas.csv — vendas preparadas.
 - data/processed/vendas_enriquecidas.csv — vendas com atributos geográficos.
@@ -67,12 +67,12 @@ Os CSVs são gerados localmente e não ficam versionados no Git. Depois de execu
 4. Crie uma consulta em branco para **Vendas**, cole o conteúdo de powerquery/transformacao.m no Editor Avançado.
 5. Crie outra consulta em branco para **DimensaoPaises**, cole powerquery/dimensao_paises.m no Editor Avançado.
 6. Relacione DimensaoPaises[Country] (1) com Vendas[Country] (*).
-7. Crie a tabela Calendario usando as expressões de dax/medidas.dax, marque-a como tabela de datas e relacione Calendario[Date] a Vendas[OrderDate].
-8. Classifique Calendario[Mes] por Calendario[MesNumero].
+7. Crie a tabela Calendario usando a expressão de tabela calculada em dax/medidas.dax. Crie cada medida do mesmo arquivo separadamente.
+8. Marque Calendario como tabela de datas, relacione Calendario[Date] a Vendas[OrderDate] e classifique Calendario[Mes] por Calendario[MesNumero].
 
 O parâmetro evita caminhos relativos frágeis e mantém as duas consultas apontando para a mesma pasta local.
 
-A população retornada pela API é o dado mais recente disponível, não uma estimativa histórica de 2010–2011. Use-a apenas como contexto atual do país, nunca como população no momento da venda. Países sem correspondência permanecem na dimensão com CountryDataMatched = false; não são descartados.
+A população fornecida pela API não inclui uma referência histórica para 2010–2011. Não a interprete como população no momento da venda nem a utilize para calcular penetração ou participação histórica de mercado.
 
 O PBIX não é gerado pelo Python e só deve ser adicionado após ser montado e revisado manualmente.
 
@@ -82,6 +82,6 @@ O PBIX não é gerado pelo Python e só deve ser adicionado após ser montado e 
 - Clientes sem CustomerID continuam nos KPIs de venda, mas não entram na contagem de clientes identificados.
 - Cancelamentos e quantidades negativas são separados e não são subtraídos automaticamente para produzir receita líquida.
 - Linhas sem país continuam na tabela de vendas, mas não recebem atributos geográficos.
-- A API de países fornece atributos geográficos de contexto; não fornece dados de vendas, população histórica ou indicadores econômicos para o período transacional.
+- countries.dev é um serviço externo; o workflow de integração depende da disponibilidade da fonte UCI e da API no momento da execução.
 
 **Status:** pipeline Python, enriquecimento, validação, testes automatizados e especificação do dashboard implementados. A construção e validação visual do PBIX ainda dependem do Power BI Desktop.
