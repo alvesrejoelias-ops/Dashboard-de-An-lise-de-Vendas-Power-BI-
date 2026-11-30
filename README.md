@@ -10,7 +10,7 @@ Projeto de análise comercial com dados públicos reais do conjunto **Online Ret
 - Quais países da base não puderam ser associados à dimensão geográfica?
 
 ## Fontes e licenças
-- **Vendas:** Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base contém transações de dezembro de 2010 a dezembro de 2011.
+- **Vendas:** Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI: https://doi.org/10.24432/C5BW33. Licença CC BY 4.0. A base cobre 01/12/2010 a 09/12/2011; dezembro de 2011 é um mês parcial.
 - **Geografia:** countries.dev, API pública de países. Endpoint: https://countries.dev/countries?fields=name,alpha3Code,region,subregion,population,capital. A documentação declara uso de dados abertos do GeoNames sob CC BY 4.0. Consulte https://countries.dev/docs e docs/fontes-e-metodologia.md.
 
 ## Pipeline
