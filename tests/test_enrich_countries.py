@@ -20,6 +20,15 @@ def api_countries():
             "capital": "London",
         },
         {
+            "name": "United Kingdom of Great Britain and Northern Ireland",
+            "alpha3Code": "GBR",
+            "altSpellings": ["GB", "UK", "Great Britain"],
+            "region": "Europe",
+            "subregion": "Northern Europe",
+            "population": 68000000,
+            "capital": "London",
+        },
+        {
             "name": "Ireland",
             "alpha3Code": "IRL",
             "region": "Europe",
@@ -73,6 +82,7 @@ def test_country_dimension_matches_aliases_and_keeps_unknown_country():
         api_countries(),
         ["United Kingdom", "EIRE", "USA", "RSA", "Czech Republic", "Côte d'Ivoire", "Channel Islands"],
     )
+    united_kingdom = dimension.loc[dimension["Country"] == "United Kingdom"].iloc[0]
     ireland = dimension.loc[dimension["Country"] == "EIRE"].iloc[0]
     united_states = dimension.loc[dimension["Country"] == "USA"].iloc[0]
     ivory_coast = dimension.loc[dimension["Country"] == "Côte d'Ivoire"].iloc[0]
@@ -80,6 +90,8 @@ def test_country_dimension_matches_aliases_and_keeps_unknown_country():
     czechia = dimension.loc[dimension["Country"] == "Czech Republic"].iloc[0]
     unknown = dimension.loc[dimension["Country"] == "Channel Islands"].iloc[0]
 
+    assert united_kingdom["CountryISO3"] == "GBR"
+    assert bool(united_kingdom["CountryDataMatched"])
     assert ireland["CountryISO3"] == "IRL"
     assert united_states["CountryISO3"] == "USA"
     assert ivory_coast["CountryISO3"] == "CIV"
