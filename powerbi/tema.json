@@ -1,0 +1,7 @@
+{
+  "name": "Portfolio Vendas",
+  "dataColors": ["#2563EB", "#0F766E", "#F59E0B", "#7C3AED", "#DC2626", "#64748B"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#2563EB"
+}
