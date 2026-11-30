@@ -2,13 +2,17 @@ name: Validar pipeline de dados reais
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: ["main"]
   pull_request:
-    branches: [main]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validar-pipeline:
@@ -33,7 +37,7 @@ jobs:
       - name: Preparar dados reais do UCI
         run: python scripts/prepare_data.py
 
-      - name: Enriquecer países pela REST Countries API
+      - name: Enriquecer países pela countries.dev
         run: python scripts/enrich_countries.py
 
       - name: Validar arquivos de saída e integridade
