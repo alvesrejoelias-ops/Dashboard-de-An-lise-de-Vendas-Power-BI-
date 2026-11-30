@@ -35,7 +35,7 @@ Receita e unidades por StockCode/Description; receita por Country; filtros por a
 - Não use Population como população histórica nem como denominador para calcular penetração de mercado.
 
 ## Página 4 — Comportamento temporal
-Receita mensal, comparação ano contra ano quando existirem períodos comparáveis e ticket médio por mês.
+Receita mensal, comparação ano contra ano somente em períodos efetivamente comparáveis e ticket médio por mês. A base termina em 09/12/2011: dezembro de 2011 é parcial; não compare esse mês como se estivesse completo.
 
 ## Página de qualidade / devoluções
 Importe cancelamentos_devolucoes.csv em uma tabela separada, sem misturá-la aos KPIs de venda bruta. Não interprete esse arquivo como valor líquido financeiro de devoluções.
