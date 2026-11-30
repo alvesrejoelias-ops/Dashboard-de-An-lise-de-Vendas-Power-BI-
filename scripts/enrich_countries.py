@@ -18,6 +18,7 @@ OUTPUT_PATH = ROOT / "data/processed/vendas_enriquecidas.csv"
 DIMENSION_PATH = ROOT / "data/processed/dimensao_paises.csv"
 REPORT_PATH = ROOT / "reports/country_enrichment_report.json"
 FIELDS = "name,cca3,region,subregion,population,capital"
+
 ALIASES = {
     "eire": "ireland",
     "usa": "united states",
@@ -34,7 +35,12 @@ def normalize_name(value: object) -> str:
 
 
 def fetch_countries(timeout: int = 30, attempts: int = 3) -> list[dict]:
-    """Consulta a API pública; não exige chave de acesso."""
+    """Consulta a API pública com timeout, tentativas limitadas e validação."""
+    if timeout <= 0:
+        raise ValueError("timeout precisa ser maior que zero.")
+    if attempts < 1:
+        raise ValueError("attempts precisa ser pelo menos 1.")
+
     last_error: Exception | None = None
     for attempt in range(attempts):
         try:
@@ -46,83 +52,189 @@ def fetch_countries(timeout: int = 30, attempts: int = 3) -> list[dict]:
             )
             response.raise_for_status()
             payload = response.json()
+
             if not isinstance(payload, list):
                 raise ValueError("A resposta da REST Countries não é uma lista JSON.")
-            return payload
+
+            valid_countries = []
+            for item in payload:
+                if not isinstance(item, dict):
+                    continue
+                name = item.get("name")
+                if isinstance(name, dict) and name.get("common"):
+                    valid_countries.append(item)
+
+            if not valid_countries:
+                raise ValueError("A resposta da API não contém países em formato reconhecível.")
+
+            return valid_countries
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
             if attempt < attempts - 1:
                 time.sleep(1.5 * (attempt + 1))
-    raise RuntimeError(f"Não foi possível consultar a REST Countries API: {last_error}") from last_error
+
+    raise RuntimeError(
+        f"Não foi possível consultar a REST Countries API: {last_error}"
+    ) from last_error
 
 
-def build_country_dimension(countries: list[dict], sales_countries: list[str]) -> pd.DataFrame:
-    """Gera uma dimensão com uma linha por país presente nas vendas."""
+def build_country_dimension(
+    countries: list[dict],
+    sales_countries: list[str],
+) -> pd.DataFrame:
+    """Gera uma dimensão com uma linha por país não vazio presente nas vendas."""
     lookup: dict[str, dict] = {}
     for country in countries:
-        name = country.get("name", {}).get("common")
-        if name:
-            lookup[normalize_name(name)] = country
+        if not isinstance(country, dict):
+            continue
+        name_data = country.get("name")
+        if not isinstance(name_data, dict):
+            continue
+        common_name = name_data.get("common")
+        if common_name:
+            lookup[normalize_name(common_name)] = country
+
+    unique_sales_countries = {
+        str(value).strip()
+        for value in sales_countries
+        if value is not None and str(value).strip()
+    }
 
     rows = []
-    for country_name in sorted(set(sales_countries), key=str.casefold):
+    for country_name in sorted(unique_sales_countries, key=str.casefold):
         normalized = normalize_name(country_name)
         match_name = ALIASES.get(normalized, normalized)
         country = lookup.get(match_name, {})
-        capital = country.get("capital") or []
-        rows.append({
-            "Country": country_name,
-            "CountryISO3": country.get("cca3"),
-            "Region": country.get("region"),
-            "Subregion": country.get("subregion"),
-            "Population": country.get("population"),
-            "Capital": capital[0] if capital else None,
-            "CountryDataMatched": bool(country),
-        })
 
-    dimension = pd.DataFrame(rows)
+        capital = country.get("capital") or []
+        if not isinstance(capital, list):
+            capital = []
+
+        rows.append(
+            {
+                "Country": country_name,
+                "CountryISO3": country.get("cca3"),
+                "Region": country.get("region"),
+                "Subregion": country.get("subregion"),
+                "Population": country.get("population"),
+                "Capital": capital[0] if capital else None,
+                "CountryDataMatched": bool(country),
+            }
+        )
+
+    dimension = pd.DataFrame(
+        rows,
+        columns=[
+            "Country",
+            "CountryISO3",
+            "Region",
+            "Subregion",
+            "Population",
+            "Capital",
+            "CountryDataMatched",
+        ],
+    )
     if not dimension.empty:
-        dimension["Population"] = pd.to_numeric(dimension["Population"], errors="coerce").astype("Int64")
+        dimension["Population"] = pd.to_numeric(
+            dimension["Population"], errors="coerce"
+        ).astype("Int64")
+
     return dimension
 
 
-def enrich_sales(sales: pd.DataFrame, countries: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def enrich_sales(
+    sales: pd.DataFrame,
+    countries: list[dict],
+) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     if "Country" not in sales.columns:
         raise ValueError("A tabela de vendas precisa conter a coluna Country.")
-    dimension = build_country_dimension(countries, sales["Country"].dropna().astype(str).tolist())
-    enriched = sales.merge(dimension, on="Country", how="left", validate="many_to_one")
+
+    enriched_source = sales.copy()
+    enriched_source["Country"] = (
+        enriched_source["Country"]
+        .astype("string")
+        .str.strip()
+        .replace("", pd.NA)
+    )
+
+    country_values = enriched_source["Country"].dropna().astype(str).tolist()
+    dimension = build_country_dimension(countries, country_values)
+
+    enriched = enriched_source.merge(
+        dimension,
+        on="Country",
+        how="left",
+        validate="many_to_one",
+    )
+    enriched["CountryDataMatched"] = (
+        enriched["CountryDataMatched"].fillna(False).astype(bool)
+    )
+
+    unmatched_countries = (
+        dimension.loc[~dimension["CountryDataMatched"], "Country"].tolist()
+        if not dimension.empty
+        else []
+    )
     report = {
         "api": API_URL,
         "api_version": "v3.1",
         "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
         "sales_rows": int(len(enriched)),
-        "distinct_sales_countries": int(dimension["Country"].nunique()) if not dimension.empty else 0,
-        "countries_matched": int(dimension["CountryDataMatched"].sum()) if not dimension.empty else 0,
-        "countries_unmatched": int((~dimension["CountryDataMatched"]).sum()) if not dimension.empty else 0,
-        "unmatched_country_names": dimension.loc[~dimension["CountryDataMatched"], "Country"].tolist() if not dimension.empty else [],
-        "population_note": "Population is the latest value returned by the API, not a historical estimate for the 2010–2011 transaction period.",
+        "sales_rows_without_country": int(enriched["Country"].isna().sum()),
+        "sales_rows_with_unmatched_country": int(
+            (
+                enriched["Country"].notna()
+                & ~enriched["CountryDataMatched"]
+            ).sum()
+        ),
+        "distinct_sales_countries": int(dimension["Country"].nunique()),
+        "countries_matched": int(dimension["CountryDataMatched"].sum()),
+        "countries_unmatched": int((~dimension["CountryDataMatched"]).sum()),
+        "unmatched_country_names": unmatched_countries,
+        "population_note": (
+            "Population is the latest value returned by the API, not a historical "
+            "estimate for the 2010–2011 transaction period."
+        ),
     }
+
     return enriched, dimension, report
 
 
 def run(input_path: Path = SALES_PATH) -> dict:
     if not input_path.exists():
-        raise FileNotFoundError(f"Arquivo de vendas não encontrado: {input_path}. Execute primeiro scripts/prepare_data.py.")
+        raise FileNotFoundError(
+            f"Arquivo de vendas não encontrado: {input_path}. "
+            "Execute primeiro scripts/prepare_data.py."
+        )
+
     sales = pd.read_csv(input_path, encoding="utf-8-sig")
     countries = fetch_countries()
     enriched, dimension, report = enrich_sales(sales, countries)
+
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
     enriched.to_csv(OUTPUT_PATH, index=False, encoding="utf-8-sig")
     dimension.to_csv(DIMENSION_PATH, index=False, encoding="utf-8-sig")
-    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    REPORT_PATH.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     return report
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Enriquece as vendas com dados geográficos da REST Countries API.")
-    parser.add_argument("--input", type=Path, default=SALES_PATH, help="CSV produzido por prepare_data.py.")
+    parser = argparse.ArgumentParser(
+        description="Enriquece as vendas com dados geográficos da REST Countries API."
+    )
+    parser.add_argument(
+        "--input",
+        type=Path,
+        default=SALES_PATH,
+        help="CSV produzido por prepare_data.py.",
+    )
     args = parser.parse_args()
+
     report = run(args.input)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     print(f"Vendas enriquecidas: {OUTPUT_PATH}")
