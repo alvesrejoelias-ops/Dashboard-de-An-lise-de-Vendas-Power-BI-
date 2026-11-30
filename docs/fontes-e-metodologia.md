@@ -30,7 +30,7 @@ A API possui proteção contra abuso; portanto, a ausência de chave não deve s
 
 A correspondência é feita por nome normalizado (minúsculas, remoção de acentos e espaços repetidos), usando os nomes alternativos fornecidos pela API e aliases explícitos para EIRE, USA, United States, RSA e Côte d'Ivoire. Para United Kingdom, o script usa o código ISO-3 GBR como fallback, evitando depender da variante de nome comum ou oficial retornada pela API. Por exemplo, Czech Republic pode ser associado a Czechia por meio de altSpellings. Países não encontrados não são descartados: permanecem na dimensão com CountryDataMatched = false e atributos ausentes. Linhas sem país continuam na tabela transacional, mas não são atribuídas artificialmente a uma região.
 
-A contagem de correspondências, países não encontrados e linhas sem país é registrada em reports/country_enrichment_report.json. O validador verifica que o enriquecimento não alterou a quantidade de linhas, que cada país possui uma única linha na dimensão e que a correspondência é consistente entre fatos e dimensão.
+A contagem de correspondências, países não encontrados e linhas sem país é registrada em reports/country_enrichment_report.json. Na execução de validação de 30/11/2026, 35 dos 38 nomes de país foram associados; as três categorias não associadas foram Channel Islands, European Community e Unspecified. O relacionamento do Reino Unido (GBR) é verificado como regra essencial, pois concentra o mercado principal da base. O validador também verifica que o enriquecimento não alterou a quantidade de linhas, que cada país possui uma única linha na dimensão e que a correspondência é consistente entre fatos e dimensão.
 
 ### Limitação temporal
 
