@@ -1,0 +1,52 @@
+-- Tabela calculada: crie em Modelagem > Nova tabela.
+Calendario =
+ADDCOLUMNS (
+    CALENDAR ( MIN ( Vendas[OrderDate] ), MAX ( Vendas[OrderDate] ) ),
+    "Ano", YEAR ( [Date] ),
+    "MesNumero", MONTH ( [Date] ),
+    "Mes", FORMAT ( [Date], "mmm" ),
+    "AnoMes", FORMAT ( [Date], "YYYY-MM" ),
+    "Trimestre", "T" & FORMAT ( [Date], "Q" )
+)
+
+-- Relacionamento: Calendario[Date] (1) -> Vendas[OrderDate] (*).
+-- Marque Calendario como tabela de datas usando Calendario[Date].
+
+Receita Bruta =
+SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitPrice] )
+
+Desconto Concedido =
+SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitPrice] * Vendas[DiscountPct] )
+
+Receita Liquida =
+[Receita Bruta] - [Desconto Concedido]
+
+Custo Total =
+SUMX ( Vendas, Vendas[Quantity] * Vendas[UnitCost] )
+
+Lucro =
+[Receita Liquida] - [Custo Total]
+
+Margem de Lucro =
+DIVIDE ( [Lucro], [Receita Liquida] )
+
+Pedidos =
+COUNTROWS ( Vendas )
+
+Unidades Vendidas =
+SUM ( Vendas[Quantity] )
+
+Ticket Medio =
+DIVIDE ( [Receita Liquida], [Pedidos] )
+
+Preco Medio por Unidade =
+DIVIDE ( [Receita Liquida], [Unidades Vendidas] )
+
+Desconto Medio =
+AVERAGE ( Vendas[DiscountPct] )
+
+Receita Liquida Ano Anterior =
+CALCULATE ( [Receita Liquida], SAMEPERIODLASTYEAR ( Calendario[Date] ) )
+
+Variacao Receita YoY =
+DIVIDE ( [Receita Liquida] - [Receita Liquida Ano Anterior], [Receita Liquida Ano Anterior] )
