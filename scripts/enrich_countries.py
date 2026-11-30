@@ -1,4 +1,4 @@
-"""Enriquece os países da base UCI usando a REST Countries API v3.1."""
+"""Enriquece as vendas usando o endpoint público countries.dev."""
 from __future__ import annotations
 
 import argparse
@@ -12,18 +12,21 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-API_URL = "https://restcountries.com/v3.1/all"
+API_URL = "https://countries.dev/countries"
+FIELDS = "name,alpha3Code,region,subregion,population,capital"
 SALES_PATH = ROOT / "data/processed/vendas.csv"
 OUTPUT_PATH = ROOT / "data/processed/vendas_enriquecidas.csv"
 DIMENSION_PATH = ROOT / "data/processed/dimensao_paises.csv"
 REPORT_PATH = ROOT / "reports/country_enrichment_report.json"
-FIELDS = "name,cca3,region,subregion,population,capital"
 
+# Nomes usados na base UCI que podem diferir do nome comum da API.
 ALIASES = {
     "eire": "ireland",
-    "usa": "united states",
+    "usa": "united states of america",
+    "united states": "united states of america",
     "rsa": "south africa",
     "czech republic": "czechia",
+    "cote d'ivoire": "ivory coast",
 }
 
 
@@ -35,7 +38,7 @@ def normalize_name(value: object) -> str:
 
 
 def fetch_countries(timeout: int = 30, attempts: int = 3) -> list[dict]:
-    """Consulta a API pública com timeout, tentativas limitadas e validação."""
+    """Consulta countries.dev sem chave, com timeout, tentativas e validação."""
     if timeout <= 0:
         raise ValueError("timeout precisa ser maior que zero.")
     if attempts < 1:
@@ -54,18 +57,26 @@ def fetch_countries(timeout: int = 30, attempts: int = 3) -> list[dict]:
             payload = response.json()
 
             if not isinstance(payload, list):
-                raise ValueError("A resposta da REST Countries não é uma lista JSON.")
+                raise ValueError("A resposta de countries.dev não é uma lista JSON.")
 
             valid_countries = []
             for item in payload:
                 if not isinstance(item, dict):
                     continue
                 name = item.get("name")
-                if isinstance(name, dict) and name.get("common"):
+                alpha3_code = item.get("alpha3Code")
+                if (
+                    isinstance(name, str)
+                    and name.strip()
+                    and isinstance(alpha3_code, str)
+                    and len(alpha3_code.strip()) == 3
+                ):
                     valid_countries.append(item)
 
             if not valid_countries:
-                raise ValueError("A resposta da API não contém países em formato reconhecível.")
+                raise ValueError(
+                    "A resposta de countries.dev não contém países em formato reconhecível."
+                )
 
             return valid_countries
         except (requests.RequestException, ValueError) as exc:
@@ -74,7 +85,7 @@ def fetch_countries(timeout: int = 30, attempts: int = 3) -> list[dict]:
                 time.sleep(1.5 * (attempt + 1))
 
     raise RuntimeError(
-        f"Não foi possível consultar a REST Countries API: {last_error}"
+        f"Não foi possível consultar countries.dev: {last_error}"
     ) from last_error
 
 
@@ -87,11 +98,14 @@ def build_country_dimension(
     for country in countries:
         if not isinstance(country, dict):
             continue
-        name_data = country.get("name")
-        if not isinstance(name_data, dict):
-            continue
-        common_name = name_data.get("common")
-        if common_name:
+        common_name = country.get("name")
+        alpha3_code = country.get("alpha3Code")
+        if (
+            isinstance(common_name, str)
+            and common_name.strip()
+            and isinstance(alpha3_code, str)
+            and len(alpha3_code.strip()) == 3
+        ):
             lookup[normalize_name(common_name)] = country
 
     unique_sales_countries = {
@@ -106,18 +120,18 @@ def build_country_dimension(
         match_name = ALIASES.get(normalized, normalized)
         country = lookup.get(match_name, {})
 
-        capital = country.get("capital") or []
-        if not isinstance(capital, list):
-            capital = []
+        capital = country.get("capital")
+        if isinstance(capital, list):
+            capital = capital[0] if capital else None
 
         rows.append(
             {
                 "Country": country_name,
-                "CountryISO3": country.get("cca3"),
+                "CountryISO3": country.get("alpha3Code"),
                 "Region": country.get("region"),
                 "Subregion": country.get("subregion"),
                 "Population": country.get("population"),
-                "Capital": capital[0] if capital else None,
+                "Capital": capital,
                 "CountryDataMatched": bool(country),
             }
         )
@@ -177,7 +191,7 @@ def enrich_sales(
     )
     report = {
         "api": API_URL,
-        "api_version": "v3.1",
+        "api_version": "countries.dev (unversioned endpoint)",
         "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
         "sales_rows": int(len(enriched)),
         "sales_rows_without_country": int(enriched["Country"].isna().sum()),
@@ -192,8 +206,9 @@ def enrich_sales(
         "countries_unmatched": int((~dimension["CountryDataMatched"]).sum()),
         "unmatched_country_names": unmatched_countries,
         "population_note": (
-            "Population is the latest value returned by the API, not a historical "
-            "estimate for the 2010–2011 transaction period."
+            "Population is the value supplied by countries.dev. The API response "
+            "does not provide a historical reference year; do not interpret it "
+            "as population during the 2010–2011 transaction period."
         ),
     }
 
@@ -225,7 +240,7 @@ def run(input_path: Path = SALES_PATH) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Enriquece as vendas com dados geográficos da REST Countries API."
+        description="Enriquece vendas com dados geográficos do countries.dev."
     )
     parser.add_argument(
         "--input",
