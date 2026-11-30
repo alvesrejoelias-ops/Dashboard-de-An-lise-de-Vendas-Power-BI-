@@ -1,55 +1,27 @@
-# Roteiro de construção do dashboard
+# Roteiro do dashboard no Power BI Desktop
 
 ## Modelo
+- Importe data/processed/vendas.csv como Vendas.
+- Converta OrderDate em Date e InvoiceDate em Date/Time.
+- Quantity deve ser inteiro; UnitPriceGBP e LineRevenueGBP devem ser decimais.
+- Crie Calendario usando dax/medidas.dax.
+- Relacione Calendario[Date] (1) com Vendas[OrderDate] (*).
+- Marque Calendario como tabela de datas e classifique Mes por MesNumero.
 
-- Tabela fato: `Vendas`, uma linha por pedido simplificado.
-- Dimensão calendário: `Calendario`, criada com DAX.
-- Relacionamento: `Calendario[Date]` 1:* `Vendas[OrderDate]`, filtro em uma direção.
-- Não crie relacionamento entre atributos que já estão na própria tabela Vendas.
+## Página 1 — Visão executiva
+KPIs: Receita Bruta GBP, Pedidos, Clientes Identificados, Unidades Vendidas e Ticket Médio por Pedido GBP.
+Visuais: receita por mês, receita por país e top 10 produtos.
 
-## Página 1 — Visão geral
+## Página 2 — Produtos e mercados
+Receita e unidades por StockCode/Description; receita por Country; filtros por ano, país e produto.
 
-**Objetivo:** responder rapidamente como estão as vendas.
+## Página 3 — Comportamento temporal
+Receita mensal, comparação ano contra ano quando existirem períodos comparáveis e ticket médio por mês.
 
-- Cartões: Receita Líquida, Lucro, Margem de Lucro, Pedidos e Unidades Vendidas.
-- Linha: Receita Líquida por mês (eixo Calendario[AnoMes]).
-- Barras: Receita Líquida por Categoria.
-- Barras ou mapa: Receita Líquida por Região/Estado.
-- Segmentadores: Ano, Região e Canal.
+## Página de qualidade / devoluções
+Importe cancelamentos_devolucoes.csv em uma tabela separada, sem misturá-la aos KPIs de venda bruta. Não interprete esse arquivo como valor líquido financeiro de devoluções.
 
-## Página 2 — Produtos e canais
-
-**Objetivo:** identificar o que vende e por onde vende.
-
-- Matriz: Categoria > Produto com Receita Líquida, Lucro, Margem e Unidades.
-- Barras: Receita Líquida por Canal.
-- Barras: Unidades Vendidas por Produto.
-- Segmentadores: Categoria e Canal.
-
-## Página 3 — Rentabilidade
-
-**Objetivo:** avaliar descontos e rentabilidade.
-
-- Dispersão: Receita Líquida × Margem por Produto.
-- Tabela: Produto, Receita Bruta, Desconto Concedido, Receita Líquida, Custo Total e Lucro.
-- Cartões: Desconto Médio e Margem de Lucro.
-- Use formatação condicional para destacar margens menores.
-
-## Padrões visuais
-
-- Formate valores como moeda (R$) e percentuais como %.
-- Use títulos que expressem a pergunta respondida pelo gráfico.
-- Mantenha os mesmos filtros e convenções nas páginas.
-- Evite excesso de gráficos; priorize leitura e comparação.
-- Adicione texto discreto informando: "Base sintética para fins educacionais".
-
-## Checklist antes de publicar o PBIX
-
-- [ ] Conferir tipos de dados e ausência de nulos.
-- [ ] Marcar Calendario como tabela de datas.
-- [ ] Conferir relacionamento 1:* e direção de filtro.
-- [ ] Validar manualmente Receita Líquida, Lucro e Margem.
-- [ ] Testar todos os segmentadores e interações.
-- [ ] Conferir títulos, unidades, moeda e percentuais.
-- [ ] Adicionar captura de tela ao README.
-- [ ] Salvar o arquivo PBIX somente após revisão.
+## Comunicação
+- Identifique moeda GBP e período coberto pela fonte.
+- Não mostre lucro ou margem: a base não possui custo.
+- Documente filtros e definições de KPI em tooltip ou rodapé.
