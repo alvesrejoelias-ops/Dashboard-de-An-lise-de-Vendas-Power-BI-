@@ -107,3 +107,14 @@ def test_validate_enriched_files_rejects_duplicate_dimension_country(tmp_path):
         validate_enriched_files(
             1, enriched_path=enriched_path, countries_path=countries_path
         )
+
+
+def test_validate_sales_file_accepts_positive_sub_cent_price_rounded_to_zero(tmp_path):
+    path = tmp_path / "vendas.csv"
+    row = valid_sale()
+    row["Quantity"] = "1"
+    row["UnitPriceGBP"] = "0.001"
+    row["LineRevenueGBP"] = "0.00"
+    write_csv(path, SALES_COLUMNS, [row])
+
+    assert validate_sales_file(path) == 1
