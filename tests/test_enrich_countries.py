@@ -43,6 +43,22 @@ def api_countries():
             "population": 26000000,
             "capital": "Yamoussoukro",
         },
+        {
+            "name": "South Africa",
+            "alpha3Code": "ZAF",
+            "region": "Africa",
+            "subregion": "Southern Africa",
+            "population": 60000000,
+            "capital": "Pretoria",
+        },
+        {
+            "name": "Czechia",
+            "alpha3Code": "CZE",
+            "region": "Europe",
+            "subregion": "Eastern Europe",
+            "population": 10000000,
+            "capital": "Prague",
+        },
     ]
 
 
@@ -53,16 +69,20 @@ def test_normalize_name_ignores_accents_and_spacing():
 def test_country_dimension_matches_aliases_and_keeps_unknown_country():
     dimension = build_country_dimension(
         api_countries(),
-        ["United Kingdom", "EIRE", "USA", "Côte d'Ivoire", "Channel Islands"],
+        ["United Kingdom", "EIRE", "USA", "RSA", "Czech Republic", "Côte d'Ivoire", "Channel Islands"],
     )
     ireland = dimension.loc[dimension["Country"] == "EIRE"].iloc[0]
     united_states = dimension.loc[dimension["Country"] == "USA"].iloc[0]
     ivory_coast = dimension.loc[dimension["Country"] == "Côte d'Ivoire"].iloc[0]
+    south_africa = dimension.loc[dimension["Country"] == "RSA"].iloc[0]
+    czechia = dimension.loc[dimension["Country"] == "Czech Republic"].iloc[0]
     unknown = dimension.loc[dimension["Country"] == "Channel Islands"].iloc[0]
 
     assert ireland["CountryISO3"] == "IRL"
     assert united_states["CountryISO3"] == "USA"
     assert ivory_coast["CountryISO3"] == "CIV"
+    assert south_africa["CountryISO3"] == "ZAF"
+    assert czechia["CountryISO3"] == "CZE"
     assert bool(ireland["CountryDataMatched"])
     assert not bool(unknown["CountryDataMatched"])
     assert pd.isna(unknown["Population"])
