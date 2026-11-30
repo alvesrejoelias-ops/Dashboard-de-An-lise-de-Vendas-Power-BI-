@@ -1,6 +1,5 @@
 import pandas as pd
 import pytest
-import requests
 
 from scripts.enrich_countries import (
     build_country_dimension,
@@ -13,20 +12,36 @@ from scripts.enrich_countries import (
 def api_countries():
     return [
         {
-            "name": {"common": "United Kingdom"},
-            "cca3": "GBR",
+            "name": "United Kingdom",
+            "alpha3Code": "GBR",
             "region": "Europe",
             "subregion": "Northern Europe",
             "population": 67000000,
-            "capital": ["London"],
+            "capital": "London",
         },
         {
-            "name": {"common": "Ireland"},
-            "cca3": "IRL",
+            "name": "Ireland",
+            "alpha3Code": "IRL",
             "region": "Europe",
             "subregion": "Northern Europe",
             "population": 5000000,
-            "capital": ["Dublin"],
+            "capital": "Dublin",
+        },
+        {
+            "name": "United States of America",
+            "alpha3Code": "USA",
+            "region": "Americas",
+            "subregion": "Northern America",
+            "population": 330000000,
+            "capital": "Washington, D.C.",
+        },
+        {
+            "name": "Ivory Coast",
+            "alpha3Code": "CIV",
+            "region": "Africa",
+            "subregion": "Western Africa",
+            "population": 26000000,
+            "capital": "Yamoussoukro",
         },
     ]
 
@@ -35,27 +50,38 @@ def test_normalize_name_ignores_accents_and_spacing():
     assert normalize_name("  Côte   d'Ivoire ") == "cote d'ivoire"
 
 
-def test_country_dimension_matches_alias_and_keeps_unknown_country():
+def test_country_dimension_matches_aliases_and_keeps_unknown_country():
     dimension = build_country_dimension(
         api_countries(),
-        ["United Kingdom", "EIRE", "Channel Islands"],
+        ["United Kingdom", "EIRE", "USA", "Côte d'Ivoire", "Channel Islands"],
     )
     ireland = dimension.loc[dimension["Country"] == "EIRE"].iloc[0]
+    united_states = dimension.loc[dimension["Country"] == "USA"].iloc[0]
+    ivory_coast = dimension.loc[dimension["Country"] == "Côte d'Ivoire"].iloc[0]
     unknown = dimension.loc[dimension["Country"] == "Channel Islands"].iloc[0]
 
     assert ireland["CountryISO3"] == "IRL"
+    assert united_states["CountryISO3"] == "USA"
+    assert ivory_coast["CountryISO3"] == "CIV"
     assert bool(ireland["CountryDataMatched"])
     assert not bool(unknown["CountryDataMatched"])
     assert pd.isna(unknown["Population"])
 
 
 def test_country_dimension_ignores_malformed_api_entries():
-    countries = [None, {"name": None}, {"name": {"common": "Ireland"}, "cca3": "IRL"}]
+    countries = [
+        None,
+        {"name": None},
+        {"name": "Ireland", "alpha3Code": "IRL"},
+        {"name": "Bad code", "alpha3Code": "X"},
+    ]
 
-    dimension = build_country_dimension(countries, ["Ireland"])
+    dimension = build_country_dimension(countries, ["Ireland", "Bad code"])
 
-    assert len(dimension) == 1
-    assert dimension.loc[0, "CountryISO3"] == "IRL"
+    ireland = dimension.loc[dimension["Country"] == "Ireland"].iloc[0]
+    bad_code = dimension.loc[dimension["Country"] == "Bad code"].iloc[0]
+    assert bool(ireland["CountryDataMatched"])
+    assert not bool(bad_code["CountryDataMatched"])
 
 
 def test_enrich_sales_preserves_rows_and_adds_geography():
@@ -128,7 +154,7 @@ def test_fetch_countries_skips_malformed_entries(monkeypatch):
     result = fetch_countries(attempts=1)
 
     assert len(result) == 1
-    assert result[0]["cca3"] == "GBR"
+    assert result[0]["alpha3Code"] == "GBR"
 
 
 def test_fetch_countries_validates_retry_arguments():
